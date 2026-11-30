@@ -1,6 +1,9 @@
 ---
 title: "Poder estadístico y cálculo de muestra: sueño y somnolencia diurna"
+author: "GRUPO_09"
+1)Danna Lucia Quispicusi Benites
 format: html
+editor: visual
 ---
 
 # Introducción
