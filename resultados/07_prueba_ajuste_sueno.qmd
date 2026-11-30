@@ -1,0 +1,214 @@
+---
+title: "Bondad de ajuste: sueño y somnolencia diurna"
+format: html
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+### Glosario introductorio
+
+**1. Modelo estadístico**\
+Es una representación matemática que describe relaciones entre
+variables. Se utiliza para hacer inferencias, predicciones o entender el
+comportamiento de los datos.
+
+**2. Variable continua**\
+Tipo de variable numérica que puede tomar un número infinito de valores
+dentro de un rango (por ejemplo, las horas de sueño o los minutos que
+tarda una persona en dormirse).
+
+**3. Distribución de probabilidad**\
+Describe cómo se distribuyen los valores posibles de una variable
+aleatoria. Algunas distribuciones comunes incluyen la normal, binomial y
+chi-cuadrado.
+
+**4. Hipótesis nula (H₀)**\
+Proposición que se plantea al inicio de una prueba estadística y que
+indica la ausencia de efecto o diferencia. Se rechaza o no según el
+valor p obtenido.
+
+**5. Valor p**\
+Probabilidad de obtener un resultado igual o más extremo que el
+observado, si la hipótesis nula fuera cierta. Un valor p menor a 0.05
+suele considerarse estadísticamente significativo.
+
+# ¿Qué son las pruebas de bondad de ajuste?
+
+Las pruebas de bondad de ajuste evalúan qué tan bien los datos
+observados se ajustan a los valores esperados según un modelo
+estadístico.
+
+En este trabajo me enfoco en el segundo escenario: comprobar si mis
+datos de sueño siguen una distribución de probabilidad específica, como
+la distribución normal, o si las proporciones observadas coinciden con
+las esperadas. Esto es importante porque pruebas como la t de Student
+(estadístico *t*), el ANOVA (estadístico *F*) y la chi-cuadrado
+(estadístico χ²) se basan en distribuciones teóricas para calcular los
+valores p.
+
+Trabajo con mi base de datos simulada de sueño, que tiene 1500
+participantes. Registra horas de sueño, latencia del sueño, despertares
+nocturnos y somnolencia diurna (puntaje de Epworth).
+
+# Cargamos los paquetes necesarios
+
+```{r}
+library(rio)
+library(here)
+```
+
+# Cargar los datos
+
+```{r}
+data_sueno <- import(here("data", "data_sueno.csv"))
+```
+
+# 1. Para datos continuos
+
+La prueba t de Student y el ANOVA permiten evaluar si el valor promedio
+de una variable numérica difiere entre dos o más grupos. Ambas asumen
+que la variable continua sigue una distribución normal.\
+Para comprobar esta condición uso una prueba de bondad de ajuste: la
+prueba de Shapiro-Wilk.
+
+Las hipótesis de la prueba de Shapiro-Wilk son:
+
+- La hipótesis nula (H₀) establece que la muestra proviene de una
+  distribución normal.
+
+- La hipótesis alternativa (H₁) plantea que la muestra no proviene de
+  una distribución normal.
+
+## Para la variable Horas_Sueno
+
+Esta variable corresponde a las horas de sueño por noche. En R, uso la
+función nativa `shapiro.test()` para realizar la prueba de
+Shapiro-Wilk.
+
+```{r}
+shapiro.test(data_sueno$Horas_Sueno)
+```
+
+## Para la variable Latencia_Sueno_min
+
+Esta variable corresponde al tiempo que tarda la persona en dormirse,
+en minutos.
+
+```{r}
+shapiro.test(data_sueno$Latencia_Sueno_min)
+```
+
+## Para la variable Puntaje_Epworth
+
+Esta variable corresponde al puntaje de somnolencia diurna (escala de 0
+a 24).
+
+```{r}
+shapiro.test(data_sueno$Puntaje_Epworth)
+```
+
+## Para la variable Despertares_Nocturnos
+
+Esta variable corresponde al número de despertares durante la noche.
+
+```{r}
+shapiro.test(data_sueno$Despertares_Nocturnos)
+```
+
+## Respecto a la interpretación de los resultados
+
+Tomo en cuenta que el valor de p aceptado para esta evaluación es
+\< 0.05.
+
+- **Horas_Sueno** (p = 0.059): el valor de p es mayor a 0.05, así que no
+  rechazo la hipótesis nula. Las horas de sueño sí provienen de una
+  distribución normal, y puedo usar pruebas paramétricas como la t de
+  Student o el ANOVA.
+
+- **Latencia_Sueno_min** (p \< 0.001): NO tiene una distribución normal.
+  La latencia es asimétrica, con una cola hacia valores altos
+  (personas que tardan mucho en dormirse).
+
+- **Puntaje_Epworth** (p \< 0.001): NO tiene una distribución normal.
+
+- **Despertares_Nocturnos** (p \< 0.001): NO tiene una distribución
+  normal. Es esperable, porque es una variable de conteo con muchos
+  valores bajos (0, 1, 2).
+
+Con 1500 observaciones, la prueba de Shapiro-Wilk es muy sensible y
+detecta desviaciones pequeñas de la normalidad. Por eso, para
+latencia, Epworth y despertares conviene complementar con un histograma
+o gráfico Q-Q, y considerar pruebas no paramétricas o modelos como el de
+Poisson para los despertares.
+
+# 2. Para datos categóricos
+
+La base contiene información sobre somnolencia diurna excesiva (puntaje
+de Epworth mayor a 10). En esta muestra, el número de participantes con
+somnolencia diurna excesiva es 478 de un total de 1500.
+
+```{r}
+table(data_sueno$Resultado)
+```
+
+Como valor esperado tomo una prevalencia de referencia del 30 %. Este
+valor es ilustrativo: en un trabajo real lo reemplazaría por la
+prevalencia de un estudio previo en población similar. En este caso, la
+prevalencia de referencia representa el valor esperado, mientras que la
+prevalencia observada en mis datos (31.9 %) representa el valor
+observado.
+
+Quiero evaluar si la proporción observada de somnolencia diurna
+excesiva difiere significativamente de la proporción esperada. Para
+ello, utilizo la prueba de bondad de ajuste de Chi-cuadrado.
+
+Las hipótesis de esta prueba son las siguientes:
+
+- **Hipótesis nula (H₀):** No existe una diferencia significativa entre
+  la proporción observada y la esperada.
+
+- **Hipótesis alternativa (H₁):** Existe una diferencia significativa
+  entre la proporción observada y la esperada.
+
+En R, esta prueba se realiza mediante la función `chisq.test()`, a la
+cual se deben proporcionar los valores observados y las proporciones
+esperadas.
+
+```{r}
+chisq.test(x = c(478, 1022), p = c(0.30, 0.70))
+```
+
+Interpretación
+
+El estadístico χ² es 2.49 con 1 grado de libertad, y el valor de p es
+0.115, mayor a 0.05. Por lo tanto, no rechazo la hipótesis nula: las
+proporciones observadas no son significativamente diferentes de las
+proporciones esperadas.
+
+## Con más de dos categorías
+
+La variable `Somnolencia_Diurna` tiene tres categorías: Normal (1022),
+leve a moderada (424) y severa (54).
+
+```{r}
+table(data_sueno$Somnolencia_Diurna)
+```
+
+Como distribución esperada, tomo 70 % normal, 25 % leve a moderada y
+5 % severa (valores ilustrativos).
+
+```{r}
+chisq.test(x = c(1022, 424, 54), p = c(0.70, 0.25, 0.05))
+```
+
+Interpretación
+
+Los valores observados siguen el mismo orden que muestra `table()`
+(normal, leve a moderada y severa), y las proporciones esperadas van en
+ese mismo orden. El estadístico χ² es 13.03 con 2 grados de libertad, y el valor de p es
+0.0015, menor a 0.05. Por lo tanto, rechazo la hipótesis nula: la
+distribución observada de somnolencia sí es significativamente
+diferente de la esperada. La diferencia se concentra en que hay más
+casos leves a moderados (424 observados frente a 375 esperados) y menos
+casos severos (54 observados frente a 75 esperados).
